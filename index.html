@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Latency Predictor</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .card { border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; }
+        
+        input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; }
+        button:hover { background: #1d4ed8; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9em; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: center; }
+        th { background: #f1f5f9; }
+        
+        .result-box { background: #dcfce7; padding: 20px; border-radius: 8px; border: 1px solid #bbf7d0; margin-top: 20px; text-align: center; }
+        .formula { font-style: italic; color: #64748b; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🚀 Server Capacity Predictor</h2>
+    <p>Gunakan data historis untuk memprediksi beban server di masa depan.</p>
+
+    <div class="grid">
+        <div class="card">
+            <h3>1. Input Data Historis</h3>
+            <input type="number" id="newX" placeholder="Jumlah User (x)">
+            <input type="number" id="newY" placeholder="Waktu Respon / ms (y)">
+            <button onclick="tambahData()">Tambah Data</button>
+            
+            <table id="dataTable">
+                <thead><tr><th>User (x)</th><th>Respon ms (y)</th></tr></thead>
+                <tbody>
+                    <tr><td>100</td><td>45</td></tr>
+                    <tr><td>250</td><td>80</td></tr>
+                    <tr><td>500</td><td>150</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>2. Prediksi Latency</h3>
+            <p>Masukkan estimasi jumlah user untuk melihat prediksi waktu respon server.</p>
+            <input type="number" id="predictX" placeholder="Masukkan Jumlah User">
+            <button onclick="hitungPrediksi()" style="background: #059669;">Lakukan Prediksi</button>
+            
+            <div id="output" class="result-box" style="display:none;">
+                <small>Hasil Prediksi:</small>
+                <h1 id="resultValue">0 ms</h1>
+                <p class="formula" id="formulaText"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let dataset = [
+        {x: 100, y: 45},
+        {x: 250, y: 80},
+        {x: 500, y: 150}
+    ];
+
+    function tambahData() {
+        const xVal = parseFloat(document.getElementById('newX').value);
+        const yVal = parseFloat(document.getElementById('newY').value);
+        
+        if(isNaN(xVal) || isNaN(yVal)) return alert("Isi kedua data!");
+
+        dataset.push({x: xVal, y: yVal});
+        updateTable();
+        
+        document.getElementById('newX').value = '';
+        document.getElementById('newY').value = '';
+    }
+
+    function updateTable() {
+        const tbody = document.querySelector("#dataTable tbody");
+        tbody.innerHTML = dataset.map(d => `<tr><td>${d.x}</td><td>${d.y}</td></tr>`).join('');
+    }
+
+    function hitungPrediksi() {
+        const targetX = parseFloat(document.getElementById('predictX').value);
+        if(isNaN(targetX)) return alert("Masukkan jumlah user prediksi!");
+
+        const n = dataset.length;
+        let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+
+        dataset.forEach(d => {
+            sumX += d.x;
+            sumY += d.y;
+            sumXY += (d.x * d.y);
+            sumXX += (d.x * d.x);
+        });
+
+        // Hitung Slope (b1) dan Intercept (b0)
+        const b1 = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+        const b0 = (sumY - b1 * sumX) / n;
+
+        // Persamaan Linear: y = b0 + b1 * x
+        const prediction = b0 + (b1 * targetX);
+
+        // Tampilkan Hasil
+        document.getElementById('output').style.display = 'block';
+        document.getElementById('resultValue').innerText = prediction.toFixed(2) + " ms";
+        document.getElementById('formulaText').innerText = `Model: y = ${b0.toFixed(2)} + ${b1.toFixed(4)}x`;
+    }
+</script>
+
+</body>
+</html>
